@@ -15,8 +15,8 @@ export const TRACK = {
   /** Шаг ломаной рельефа. */
   segmentM: 5,
   /** Ровные участки у старта и финиша. */
-  flatStartM: 40,
-  flatFinishM: 60,
+  flatStartM: 70,
+  flatFinishM: 120,
   /** Плавный переход между ровными участками и холмами. */
   rampM: 40,
   /** Мировая y (px) для высоты рельефа 0. */
@@ -24,7 +24,7 @@ export const TRACK = {
   /** Толщина статических сегментов земли (px). */
   groundThicknessPx: 40,
   /** Старт машины: x (м) и высота над землёй (px). */
-  startXM: 12,
+  startXM: 50,
   startDropPx: 60,
   /** Рельеф — сумма синусоид: амплитуда (м) и длина волны (м). */
   hills: [
@@ -139,6 +139,11 @@ export const SCENE_DECOR = {
   crateEdgeWidth: 3,
   flag: { poleHeight: 100, poleWidth: 4, clothW: 46, clothH: 30 },
   car: { windowInset: 8, hubRatio: 0.38, cabinOffsetX: -6 },
+} as const;
+
+/** Игровой цикл: сколько сцена «оседает» за меню, прежде чем встать на паузу. */
+export const FLOW = {
+  menuSettleMs: 700,
 } as const;
 
 /** Клавиши (имена Phaser.Input.Keyboard.KeyCodes). */

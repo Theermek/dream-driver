@@ -335,7 +335,9 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     this.gasKeys = keys(CONTROLS.gas);
     this.brakeKeys = keys(CONTROLS.brake);
     for (const key of keys(CONTROLS.restart)) {
-      key.on('down', () => this.scene.restart(this.startData));
+      key.on('down', () => {
+        if (!this.ended) this.scene.restart(this.startData);
+      });
     }
   }
 
