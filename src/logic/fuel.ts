@@ -14,12 +14,12 @@ export function burnFuel(fuelL: number, dtSec: number, gas: boolean): number {
   return Math.max(0, remaining);
 }
 
-/** Процент топлива 0..100 (округление вниз), для HUD. capacityL <= 0 → 0. */
+/** Процент топлива 0..100 для HUD, округление вверх: 0% только при пустом баке. capacityL <= 0 → 0. */
 export function fuelPercent(fuelL: number, capacityL: number): number {
   if (!(capacityL > 0)) {
     return 0;
   }
-  const percent = Math.floor((fuelL * 100) / capacityL);
+  const percent = Math.ceil((fuelL * 100) / capacityL);
   return Math.min(100, Math.max(0, percent));
 }
 

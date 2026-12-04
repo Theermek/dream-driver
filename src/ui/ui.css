@@ -45,7 +45,7 @@
 .dd-prog-dot { position: absolute; left: 0; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: var(--r-pill); background: var(--scene-car-body); border: 3px solid var(--c-night); }
 .dd-prog-flag { display: none; position: absolute; right: -4px; top: -16px; color: var(--c-mint); }
 .dd-dist-meta { width: 100%; display: flex; justify-content: space-between; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-text-dim); white-space: nowrap; }
-.dd-dist-meta span:last-child { display: flex; align-items: center; gap: 4px; }
+.dd-dist-meta > span:last-child { display: flex; align-items: center; gap: 4px; }
 .dd-coins-wrap { width: 300px; display: flex; justify-content: flex-end; }
 .dd-coins { gap: var(--sp-2); height: 52px; padding: 0 var(--sp-4); }
 .dd-coins-val { font-size: var(--fs-xl); font-weight: var(--fw-black); color: var(--c-coin); }

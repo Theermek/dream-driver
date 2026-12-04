@@ -69,7 +69,7 @@ export const UPGRADE_PRICES = [100, 250, 400, 600] as const;
 
 export const FUEL = {
   /** Расход при нажатом газе, литров в секунду. */
-  burnLPerSecGas: 1.15,
+  burnLPerSecGas: 1.4,
   /** HUD подсвечивает топливо как «мало» при этом проценте и ниже. */
   lowPercent: 25,
 } as const;
@@ -126,8 +126,16 @@ export const PHYSICS = {
     /** Колесо касается земли, если зазор меньше этого (px). */
     groundedTolerancePx: 6,
   },
-  /** Категории столкновений Matter: корпус не задевает ящики, их расталкивают колёса. */
-  categories: { world: 0x0001, crate: 0x0002 },
+  /**
+   * Категории столкновений Matter. Корпус не задевает ящики; колесо при ударе «таранит» ящик:
+   * тот отлетает и дальше сталкивается только с землёй и другими ящиками (не копится кучей перед машиной).
+   */
+  categories: { world: 0x0001, crate: 0x0002, car: 0x0004 },
+  /** Таран: скорость ящика = скорость машины * kickFactor, плюс подброс вверх (px/шаг). */
+  crateKickFactor: 1.3,
+  crateKickUp: 4,
+  /** Каждый удар по ящику оставляет машине эту долю скорости. */
+  crateHitSlowdown: 0.85,
   crateDensity: 0.0003,
   crateFriction: 0.3,
   groundFriction: 0.9,

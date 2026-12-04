@@ -50,9 +50,9 @@ describe('fuelPercent', () => {
     expect(fuelPercent(0, TANK.capacityL[0])).toBe(0);
   });
 
-  it('округляет вниз', () => {
-    // 1 из 3 = 33.33… → 33
-    expect(fuelPercent(1, 3)).toBe(33);
+  it('округляет вверх: остаток топлива не показывается как 0%', () => {
+    expect(fuelPercent(1, 3)).toBe(34);
+    expect(fuelPercent(0.001, TANK.capacityL[0])).toBe(1);
   });
 
   it('нулевая или отрицательная ёмкость даёт 0', () => {

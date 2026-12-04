@@ -20,6 +20,7 @@ type Body = MatterJS.BodyType;
 const ppm = TRACK.pxPerMeter;
 const toPxX = (xM: number) => xM * ppm;
 const toPxY = (yM: number) => TRACK.baseYPx - yM * ppm;
+const CRATE_LABEL = 'crate';
 
 export class RaceScene extends Phaser.Scene implements RaceSceneApi {
   private startData: RaceStartData = { tankLevel: TANK.minLevel };
@@ -71,26 +72,43 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     this.createCar();
     this.setupInput();
     this.setupCamera();
+    // Мир Matter пересоздаётся при scene.restart, вместе с ним уходит и этот слушатель.
+    this.matter.world.on(Phaser.Physics.Matter.Events.BEFORE_UPDATE, (e: { delta: number }) =>
+      this.physicsStep(e.delta),
+    );
+    this.matter.world.on(
+      Phaser.Physics.Matter.Events.COLLISION_START,
+      (e: Phaser.Types.Physics.Matter.MatterCollisionData & { pairs: { bodyA: Body; bodyB: Body }[] }) => {
+        for (const { bodyA, bodyB } of e.pairs) {
+          if (bodyA.label === CRATE_LABEL && this.wheels.includes(bodyB)) this.ramCrate(bodyA);
+          else if (bodyB.label === CRATE_LABEL && this.wheels.includes(bodyA)) this.ramCrate(bodyB);
+        }
+      },
+    );
   }
 
   setTouchInput(input: InputState): void {
     this.touch = { ...input };
   }
 
-  update(_time: number, deltaMs: number): void {
-    const dtSec = deltaMs / 1000;
-    const input = this.readInput();
-
-    this.drive(input, dtSec);
+  update(): void {
     this.syncViews();
+    const tick: RaceTick = { distanceM: this.distanceM, fuelL: this.fuelL, capacityL: this.capacityL };
+    this.events.emit(RACE_EVENTS.tick, tick);
+  }
+
+  /**
+   * Один шаг физики Matter (фиксированный, ~16.7 мс). Управление, расход и условия конца заезда
+   * считаются здесь, а не в update(): иначе на 60 и 120 Гц машина ехала бы по-разному.
+   */
+  private physicsStep(deltaMs: number): void {
+    const dtSec = deltaMs / 1000;
+    this.drive(this.readInput(), dtSec);
 
     const pos = this.chassis.position;
     const speedMps = dtSec > 0 ? Math.hypot(pos.x - this.prevPos.x, pos.y - this.prevPos.y) / ppm / dtSec : 0;
     this.prevPos = { x: pos.x, y: pos.y };
     this.distanceM = Math.max(this.distanceM, pos.x / ppm - TRACK.startXM);
-
-    const tick: RaceTick = { distanceM: this.distanceM, fuelL: this.fuelL, capacityL: this.capacityL };
-    this.events.emit(RACE_EVENTS.tick, tick);
 
     if (this.ended) return;
     const check = checkRunEnd(
@@ -111,6 +129,18 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     }
   }
 
+  /** Удар колесом: ящик отлетает и больше не сталкивается с машиной, машина немного теряет скорость. */
+  private ramCrate(crate: Body): void {
+    const Body = this.matter.body;
+    const cat = PHYSICS.categories;
+    crate.collisionFilter.mask = cat.world | cat.crate;
+    const v = this.chassis.velocity;
+    Body.setVelocity(crate, { x: v.x * PHYSICS.crateKickFactor, y: -PHYSICS.crateKickUp });
+    for (const part of [this.chassis, ...this.wheels]) {
+      Body.setVelocity(part, { x: part.velocity.x * PHYSICS.crateHitSlowdown, y: part.velocity.y });
+    }
+  }
+
   private readInput(): InputState {
     if (this.ended) return { gas: false, brake: false };
     return {
@@ -125,7 +155,10 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     const canGas = input.gas && this.fuelL > 0;
     this.fuelL = burnFuel(this.fuelL, dtSec, canGas);
 
-    const target = canGas ? car.motorSpeed : input.brake ? -car.motorSpeed * car.reverseFactor : null;
+    // Тормоз с топливом — тормозит и даёт задний ход; без топлива — только гасит вращение колёс.
+    const hasFuel = this.fuelL > 0;
+    const brakeTarget = hasFuel ? -car.motorSpeed * car.reverseFactor : 0;
+    const target = canGas ? car.motorSpeed : input.brake ? brakeTarget : null;
     if (target !== null) {
       for (const w of this.wheels) {
         Body.setAngularVelocity(w, w.angularVelocity + (target - w.angularVelocity) * car.motorAccel);
@@ -252,7 +285,12 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
         this.matter.add.gameObject(rect, {
           density: PHYSICS.crateDensity,
           friction: PHYSICS.crateFriction,
-          collisionFilter: { group: 0, category: PHYSICS.categories.crate, mask: PHYSICS.categories.world | PHYSICS.categories.crate },
+          label: CRATE_LABEL,
+          collisionFilter: {
+            group: 0,
+            category: PHYSICS.categories.crate,
+            mask: PHYSICS.categories.world | PHYSICS.categories.crate | PHYSICS.categories.car,
+          },
         });
       }
     }
@@ -280,7 +318,7 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     const cat = PHYSICS.categories;
     this.chassis = Body.create({
       parts: [base, cabin],
-      collisionFilter: { group, category: cat.world, mask: cat.world },
+      collisionFilter: { group, category: cat.car, mask: cat.world },
     });
     this.matter.world.add(this.chassis);
 
@@ -309,7 +347,7 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
       const wheel = Bodies.circle(com.x + mount.x, com.y + mount.y, car.wheelRadius, {
         friction: car.wheelFriction,
         density: car.wheelDensity,
-        collisionFilter: { group, category: cat.world, mask: cat.world | cat.crate },
+        collisionFilter: { group, category: cat.car, mask: cat.world | cat.crate },
       });
       this.matter.world.add(wheel);
       this.matter.add.constraint(this.chassis, wheel, 0, car.suspensionStiffness, {
