@@ -32,17 +32,19 @@
 ### Шаг 2. `feat: contracts` — основная сессия, Opus 5.5 / high
 *Ошибка в контрактах сломает работу трёх параллельных исполнителей, поэтому здесь нужна сильная модель.*
 - `src/config.ts` содержит все числа баланса и физики: длину трассы, px/м, таблицу бака и цен, расход, награду, пороги окончания заезда.
-- `src/logic/types.ts` описывает `SaveData {coins, tankLevel, bestDistance}`, `RunOutcome = 'finish'|'fuel'|'flip'`, `RunResult {distanceM, outcome, reward, isRecord}`, `InputState {gas, brake}`.
-- Сигнатуры-заглушки:
-  - `economy.ts`: `calcReward(distanceM, finished)`, `upgradePrice(level)`, `canBuy(save)`, `buyUpgrade(save)`.
-  - `fuel.ts`: `tankCapacity(level)`, `burnFuel(fuel, dtSec, gas)`.
-  - `run.ts`: `checkRunEnd(state) → RunOutcome|null`.
-  - `save.ts`: `loadSave(storage)`, `writeSave(storage, save)`, `resetSave(storage)`. Сюда передаётся `Storage`-подобный объект, чтобы функции можно было тестировать без браузера.
-- `src/ui/contract.ts` описывает интерфейс `Ui`: `showMenu`, `showHud`/`updateHud(HudState)`, `showResults(ResultsView)`, `showGarage(GarageView)`, `showRotateHint`, `onInput(cb)` для сенсорных кнопок. Колбэки кнопок передаются в параметрах.
+- `src/logic/types.ts` описывает `SaveData {coins, tankLevel, bestDistanceM}`, `RunOutcome = 'finish'|'fuel'|'flip'`, `RewardBreakdown`, `RunResult {distanceM, outcome, reward, isRecord}`, `InputState {gas, brake}`, `RunSample`, `RunTimers`, `TrackData`, `KeyValueStorage`.
+- Сигнатуры-заглушки (итоговые, после шага 2):
+  - `economy.ts`: `calcReward(distanceM, finished) → RewardBreakdown`, `upgradePrice(level) → number|null`, `canBuy(save)`, `buyUpgrade(save) → SaveData|null`, `settleRun(save, distanceM, outcome) → {save, result}`.
+  - `fuel.ts`: `tankCapacity(level)`, `burnFuel(fuelL, dtSec, gas)`, `fuelPercent(fuelL, capacityL)`, `isLowFuel(percent)`.
+  - `run.ts`: `normalizeAngleDeg(deg)`, `checkRunEnd(timers, sample, dtSec) → {timers, outcome|null}`. Таймеры переворота и заглохания передаются явно, поэтому функция остаётся чистой.
+  - `save.ts`: `defaultSave()`, `loadSave(storage)`, `writeSave(storage, save)`, `resetSave(storage)`. Сюда передаётся `KeyValueStorage`, чтобы функции можно было тестировать без браузера.
+  - `track.ts` (реализуется на шаге 3c): `buildTrack() → TrackData`, `groundHeightAt(track, xM)`.
+- `src/ui/contract.ts` описывает интерфейс `Ui`: `showMenu`, `showHud`/`updateHud(HudState)`, `showResults(ResultsView)`, `showGarage(GarageView)`, `setRotateHint`, `onInput(cb)` для сенсорных кнопок, `hideAll`. Колбэки кнопок передаются в параметрах. В `src/ui/index.ts` лежит заглушка `createUi`.
+- `src/scenes/contract.ts` описывает связь сцены и игрового цикла: `RaceStartData`, события `race:tick`/`race:end`, `setTouchInput`.
 - Готово, когда: типы зелёные, а игра из шага 1 по-прежнему запускается.
 
 ### Шаги 3a / 3b / 3c — параллельно
-Зоны владения не пересекаются по файлам. Общие файлы (`config.ts`, `types.ts`, `contract.ts`) зафиксированы на шаге 2, и менять их может только основная сессия. Каждый исполнитель добавляет в git только свои пути. Все три шага коммитит основная сессия, после проверки.
+Зоны владения не пересекаются по файлам. Общие файлы (`config.ts`, `types.ts`, `ui/contract.ts`, `scenes/contract.ts`) зафиксированы на шаге 2, и менять их может только основная сессия. Каждый исполнитель добавляет в git только свои пути. Все три шага коммитит основная сессия, после проверки.
 
 | Шаг | Исполнитель | Модель / effort | Зона (только эти файлы) |
 |---|---|---|---|
