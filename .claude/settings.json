@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node .claude/hooks/log-prompt.mjs" }] }
+    ],
+    "SessionStart":  [{ "hooks": [{ "type": "command", "command": "node .claude/hooks/log-event.mjs" }] }],
+    "SessionEnd":    [{ "hooks": [{ "type": "command", "command": "node .claude/hooks/log-event.mjs" }] }],
+    "SubagentStart": [{ "hooks": [{ "type": "command", "command": "node .claude/hooks/log-event.mjs" }] }],
+    "SubagentStop":  [{ "hooks": [{ "type": "command", "command": "node .claude/hooks/log-event.mjs" }] }]
+  }
+}
