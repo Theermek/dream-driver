@@ -106,7 +106,7 @@ export const createUi: CreateUi = (root) => {
       </div>
       <div class="dd-coins-wrap"><div class="dd-pill dd-coins"><span class="dd-coin" aria-hidden="true"></span><span class="dd-coins-val" data-r="coins"></span></div></div>
     </div>
-    <p class="dd-hud-hint" data-r="hint">→ или D — газ  ·  ← или A — тормоз</p>
+    <p class="dd-hud-hint" data-r="hint">→ или D — газ  ·  ← или A — тормоз  ·  R — заново</p>
     <button type="button" class="dd-btn dd-pedal dd-pedal-brake" data-r="brake" aria-label="Тормоз">${ICONS.left}Тормоз</button>
     <button type="button" class="dd-btn dd-pedal dd-pedal-gas" data-r="gas" aria-label="Газ">${ICONS.right}Газ</button>`;
   const h = (k: string): HTMLElement => hudEl.querySelector(`[data-r="${k}"]`) as HTMLElement;

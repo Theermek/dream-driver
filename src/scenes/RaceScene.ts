@@ -1,6 +1,6 @@
 // Сцена заезда: физика машины на Matter, трасса, ящики, финиш. Правила — в src/logic.
 import Phaser from 'phaser';
-import { CONTROLS, PHYSICS, SCENE_DECOR, TRACK, VIEW } from '../config';
+import { CONTROLS, PHYSICS, SCENE_DECOR, TANK, TRACK, VIEW } from '../config';
 import { burnFuel, tankCapacity } from '../logic/fuel';
 import { checkRunEnd } from '../logic/run';
 import { buildTrack, groundHeightAt } from '../logic/track';
@@ -22,7 +22,7 @@ const toPxX = (xM: number) => xM * ppm;
 const toPxY = (yM: number) => TRACK.baseYPx - yM * ppm;
 
 export class RaceScene extends Phaser.Scene implements RaceSceneApi {
-  private startData: RaceStartData = { tankLevel: 1 };
+  private startData: RaceStartData = { tankLevel: TANK.minLevel };
   private colors!: ScenePalette;
   private track!: TrackData;
 
@@ -189,18 +189,18 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
     const h = SCENE_DECOR.farHills;
     const width = toPxX(TRACK.lengthM + TRACK.flatFinishM) * h.scrollFactor + VIEW.width;
     const top = TRACK.baseYPx - h.topOffsetPx;
-    const pts: Phaser.Types.Math.Vector2Like[] = [{ x: 0, y: VIEW.height * 2 }];
+    const pts: Phaser.Types.Math.Vector2Like[] = [{ x: 0, y: TRACK.baseYPx + TRACK.depthBelowPx }];
     for (let x = 0; x <= width; x += TRACK.segmentM * ppm) {
       pts.push({ x, y: top + h.amplitudePx * Math.sin((2 * Math.PI * x) / h.wavelengthPx) });
     }
-    pts.push({ x: width, y: VIEW.height * 2 });
+    pts.push({ x: width, y: TRACK.baseYPx + TRACK.depthBelowPx });
     this.add.graphics().setScrollFactor(h.scrollFactor).fillStyle(this.colors['hills-far'], 1).fillPoints(pts, true);
   }
 
   private createGround(): void {
     const pts = this.track.points.map((p) => ({ x: toPxX(p.x), y: toPxY(p.y) }));
     const last = pts[pts.length - 1];
-    const bottom = TRACK.baseYPx + VIEW.height * 2;
+    const bottom = TRACK.baseYPx + TRACK.depthBelowPx;
 
     const g = this.add.graphics();
     g.fillStyle(this.colors.ground, 1);
@@ -215,7 +215,7 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       const nx = -(b.y - a.y) / len;
       const ny = (b.x - a.x) / len;
-      this.matter.add.rectangle((a.x + b.x) / 2 + (nx * t) / 2, (a.y + b.y) / 2 + (ny * t) / 2, len + 1, t, {
+      this.matter.add.rectangle((a.x + b.x) / 2 + (nx * t) / 2, (a.y + b.y) / 2 + (ny * t) / 2, len + TRACK.segmentOverlapPx, t, {
         isStatic: true,
         angle: Math.atan2(b.y - a.y, b.x - a.x),
         friction: PHYSICS.groundFriction,
@@ -223,9 +223,9 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
       });
     }
     // Стены по краям трассы, чтобы машина не уезжала за мир.
-    const wallH = VIEW.height * 4;
-    this.matter.add.rectangle(-t / 2, TRACK.baseYPx - wallH / 2, t, wallH, { isStatic: true });
-    this.matter.add.rectangle(last.x + t / 2, TRACK.baseYPx - wallH / 2, t, wallH, { isStatic: true });
+    const wallH = TRACK.heightAbovePx + TRACK.depthBelowPx;
+    this.matter.add.rectangle(-t / 2, TRACK.baseYPx - TRACK.heightAbovePx + wallH / 2, t, wallH, { isStatic: true });
+    this.matter.add.rectangle(last.x + t / 2, TRACK.baseYPx - TRACK.heightAbovePx + wallH / 2, t, wallH, { isStatic: true });
   }
 
   private drawFinish(): void {
@@ -321,7 +321,8 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
       const wg = this.add.graphics();
       wg.fillStyle(c.wheel, 1).fillCircle(0, 0, car.wheelRadius);
       wg.fillStyle(c['wheel-hub'], 1).fillCircle(0, 0, car.wheelRadius * decor.hubRatio);
-      wg.fillStyle(c.wheel, 1).fillCircle(car.wheelRadius * decor.hubRatio * 0.5, 0, car.wheelRadius * decor.hubRatio * 0.35);
+      const hubR = car.wheelRadius * decor.hubRatio;
+      wg.fillStyle(c.wheel, 1).fillCircle(hubR * decor.markOffset, 0, hubR * decor.markRatio);
       this.wheelViews.push(this.add.container(wheel.position.x, wheel.position.y, [wg]).setDepth(1));
     }
     this.prevPos = { x: com.x, y: com.y };
@@ -343,7 +344,12 @@ export class RaceScene extends Phaser.Scene implements RaceSceneApi {
 
   private setupCamera(): void {
     const cam = this.cameras.main;
-    cam.setBounds(0, -VIEW.height * 2, toPxX(TRACK.lengthM + TRACK.flatFinishM), VIEW.height * 4);
+    cam.setBounds(
+      0,
+      TRACK.baseYPx - TRACK.heightAbovePx,
+      toPxX(TRACK.lengthM + TRACK.flatFinishM),
+      TRACK.heightAbovePx + TRACK.depthBelowPx,
+    );
     cam.startFollow(this.carView, false, PHYSICS.cameraLerp, PHYSICS.cameraLerp);
     cam.setFollowOffset(-(0.5 - PHYSICS.cameraOffsetX) * VIEW.width, 0);
   }

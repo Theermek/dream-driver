@@ -7,7 +7,11 @@ export const VIEW = {
   height: 720,
 } as const;
 
-/** Трасса: длина в метрах, рельеф и препятствия. Координаты — метры, y вверх. */
+/**
+ * Трасса: длина в метрах, рельеф и препятствия. Координаты — метры мира, y вверх.
+ * Холмы и ящики (xM) — в координатах мира от x=0. Дистанция в HUD и флаг финиша
+ * отсчитываются от старта машины: флаг стоит в мире на startXM + lengthM.
+ */
 export const TRACK = {
   lengthM: 1500,
   /** Пикселей на метр: 1500 м ≈ 12 000 px ≈ 9–10 экранов. */
@@ -23,6 +27,12 @@ export const TRACK = {
   baseYPx: 520,
   /** Толщина статических сегментов земли (px). */
   groundThicknessPx: 40,
+  /** Нахлёст соседних сегментов земли, чтобы колёса не цеплялись за стыки (px). */
+  segmentOverlapPx: 1,
+  /** Насколько глубоко под baseYPx рисуется земля и простирается мир (px). */
+  depthBelowPx: 1440,
+  /** Высота мира над baseYPx для камеры и стен по краям (px). */
+  heightAbovePx: 1440,
   /** Старт машины: x (м) и высота над землёй (px). */
   startXM: 50,
   startDropPx: 60,
@@ -138,7 +148,8 @@ export const SCENE_DECOR = {
   groundEdgeWidth: 4,
   crateEdgeWidth: 3,
   flag: { poleHeight: 100, poleWidth: 4, clothW: 46, clothH: 30 },
-  car: { windowInset: 8, hubRatio: 0.38, cabinOffsetX: -6 },
+  /** Колесо: диск (доля радиуса), метка вращения на диске (смещение и радиус — доли диска). */
+  car: { windowInset: 8, hubRatio: 0.38, cabinOffsetX: -6, markOffset: 0.5, markRatio: 0.35 },
 } as const;
 
 /** Игровой цикл: сколько сцена «оседает» за меню, прежде чем встать на паузу. */

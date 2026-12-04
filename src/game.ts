@@ -140,11 +140,10 @@ export function startGame(): void {
     race = game.scene.add(RACE_SCENE_KEY, RaceScene, true, { tankLevel: save.tankLevel }) as RaceScene;
     race.events.on(RACE_EVENTS.tick, onTick);
     race.events.on(RACE_EVENTS.end, onEnd);
+    // scene.add с autoStart создаёт сцену синхронно, поэтому таймер ставится сразу.
     // За меню машина успевает встать на землю, затем сцена замирает как фон.
-    race.events.once(Phaser.Scenes.Events.CREATE, () => {
-      race?.time.delayedCall(FLOW.menuSettleMs, () => {
-        if (screen === 'menu') race?.scene.pause();
-      });
+    race.time.delayedCall(FLOW.menuSettleMs, () => {
+      if (screen === 'menu') race?.scene.pause();
     });
     ui.onInput((input) => race?.setTouchInput(input));
     showMenu();
@@ -162,7 +161,15 @@ export function startGame(): void {
   // Телефон в портретной ориентации — просим повернуть.
   const portrait = window.matchMedia('(orientation: portrait)');
   const coarse = window.matchMedia('(pointer: coarse)');
-  const updateRotate = (): void => ui.setRotateHint(portrait.matches && coarse.matches);
+  // Пока видна плашка, заезд стоит на паузе, чтобы топливо не тратилось.
+  const updateRotate = (): void => {
+    const blocked = portrait.matches && coarse.matches;
+    ui.setRotateHint(blocked);
+    if (screen !== 'race' || !race) return;
+    if (blocked) race.scene.pause();
+    else race.scene.resume();
+  };
   portrait.addEventListener('change', updateRotate);
+  coarse.addEventListener('change', updateRotate);
   updateRotate();
 }
