@@ -1,10 +1,11 @@
 // Условия окончания заезда.
-// Шаг 2: только сигнатуры. Реализация и тесты — шаг 3a.
+import { RUN_END, TRACK } from '../config';
 import type { RunOutcome, RunSample, RunTimers } from './types';
 
 /** Нормализует угол в диапазон (-180, 180]. */
-export function normalizeAngleDeg(_deg: number): number {
-  throw new Error('not implemented');
+export function normalizeAngleDeg(deg: number): number {
+  const a = ((deg % 360) + 360) % 360;
+  return a > 180 ? a - 360 : a;
 }
 
 /**
@@ -14,9 +15,26 @@ export function normalizeAngleDeg(_deg: number): number {
  * fuel: fuelL <= 0 и speedMps < RUN_END.stallSpeedMps непрерывно >= RUN_END.stallSec, иначе stallSec сбрасывается в 0.
  */
 export function checkRunEnd(
-  _timers: RunTimers,
-  _sample: RunSample,
-  _dtSec: number,
+  timers: RunTimers,
+  sample: RunSample,
+  dtSec: number,
 ): { timers: RunTimers; outcome: RunOutcome | null } {
-  throw new Error('not implemented');
+  const dt = Math.max(0, dtSec);
+
+  const flipping = Math.abs(normalizeAngleDeg(sample.angleDeg)) > RUN_END.flipAngleDeg;
+  const flipSec = flipping ? timers.flipSec + dt : 0;
+
+  const stalled = sample.fuelL <= 0 && sample.speedMps < RUN_END.stallSpeedMps;
+  const stallSec = stalled ? timers.stallSec + dt : 0;
+
+  let outcome: RunOutcome | null = null;
+  if (sample.distanceM >= TRACK.lengthM) {
+    outcome = 'finish';
+  } else if (flipSec >= RUN_END.flipSec) {
+    outcome = 'flip';
+  } else if (stallSec >= RUN_END.stallSec) {
+    outcome = 'fuel';
+  }
+
+  return { timers: { flipSec, stallSec }, outcome };
 }

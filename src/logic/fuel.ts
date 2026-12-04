@@ -1,22 +1,29 @@
 // Топливо: ёмкость бака и расход.
-// Шаг 2: только сигнатуры. Реализация и тесты — шаг 3a.
+import { FUEL, TANK } from '../config';
 
 /** Ёмкость бака в литрах для уровня; уровень вне [minLevel, maxLevel] прижимается к границе. */
-export function tankCapacity(_level: number): number {
-  throw new Error('not implemented');
+export function tankCapacity(level: number): number {
+  const safe = Number.isNaN(level) ? TANK.minLevel : level;
+  const clamped = Math.min(TANK.maxLevel, Math.max(TANK.minLevel, Math.floor(safe)));
+  return TANK.capacityL[clamped - TANK.minLevel];
 }
 
 /** Остаток после кадра: при gas вычитается FUEL.burnLPerSecGas * dtSec, без газа не меняется. Не меньше 0. */
-export function burnFuel(_fuelL: number, _dtSec: number, _gas: boolean): number {
-  throw new Error('not implemented');
+export function burnFuel(fuelL: number, dtSec: number, gas: boolean): number {
+  const remaining = gas ? fuelL - FUEL.burnLPerSecGas * Math.max(0, dtSec) : fuelL;
+  return Math.max(0, remaining);
 }
 
 /** Процент топлива 0..100 (округление вниз), для HUD. capacityL <= 0 → 0. */
-export function fuelPercent(_fuelL: number, _capacityL: number): number {
-  throw new Error('not implemented');
+export function fuelPercent(fuelL: number, capacityL: number): number {
+  if (!(capacityL > 0)) {
+    return 0;
+  }
+  const percent = Math.floor((fuelL * 100) / capacityL);
+  return Math.min(100, Math.max(0, percent));
 }
 
 /** Пора ли подсвечивать топливо как «мало»: percent <= FUEL.lowPercent. */
-export function isLowFuel(_percent: number): boolean {
-  throw new Error('not implemented');
+export function isLowFuel(percent: number): boolean {
+  return percent <= FUEL.lowPercent;
 }
