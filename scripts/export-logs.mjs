@@ -1,5 +1,6 @@
 // Экспорт сессий Claude Code этого проекта для сдачи (скилл .claude/skills/release).
-// Без зависимостей: node scripts/export-logs.mjs [папка-транскриптов]
+// Без зависимостей: node scripts/export-logs.mjs [--until=ISO-время] [папка-транскриптов]
+// --until — граница PROMPTS.md: запросы после неё (обсуждение после упаковки) не включаются.
 // Пишет logs/sessions/*.md, logs/prompts.export.json, logs/usage.json и PROMPTS.md.
 // Персональные данные заменяются пометками [REDACTED:…].
 import { execSync } from 'node:child_process';
@@ -9,7 +10,9 @@ import { basename, join } from 'node:path';
 
 const ROOT = process.cwd();
 const SLUG = ROOT.replace(/[^a-zA-Z0-9]/g, '-');
-const SRC = process.argv[2] ?? join(homedir(), '.claude', 'projects', SLUG);
+const ARGS = process.argv.slice(2);
+const UNTIL = ARGS.find((a) => a.startsWith('--until='))?.slice('--until='.length) ?? null;
+const SRC = ARGS.find((a) => !a.startsWith('--')) ?? join(homedir(), '.claude', 'projects', SLUG);
 const OUT = join(ROOT, 'logs', 'sessions');
 const CLIP = 1500;
 
@@ -241,7 +244,8 @@ function renderPrompts(prompts) {
 		'`logs/prompts-manual.md` (claude.ai / Claude Design — их транскриптов нет в локальных логах).',
 		'',
 		'- Время — локальное (UTC+6). Модель — та, что ответила на запрос (из транскрипта).',
-		'- Персональные данные заменены пометками `[REDACTED:email|home|user]`, остальной текст не менялся.',
+		...(UNTIL ? [`- Включены запросы до упаковки результата (${localTime(new Date(UNTIL).toISOString())}); последующее обсуждение отправки не включено.`] : []),
+		'- Персональные данные заменены пометками `[REDACTED:email|home|user|name]`, остальной текст не менялся.',
 		'- Системные уведомления (`<task-notification>`, `<agent-message>` — отчёты субагентов и фоновых задач)',
 		'  не являются запросами пользователя и сюда не включены; они есть в экспорте сессий.',
 		'- Передаваемые файлы и инструкции: Claude Code сам подгружает `CLAUDE.md`; в запросах упоминаются',
@@ -296,6 +300,7 @@ for (const raw of ['prompts.jsonl', 'events.jsonl']) {
 
 prompts = prompts.concat(manualPrompts(join(ROOT, 'logs', 'prompts-manual.md')));
 prompts.sort((a, b) => a.ts.localeCompare(b.ts));
+if (UNTIL) prompts = prompts.filter((p) => p.ts <= new Date(UNTIL).toISOString());
 
 writeFileSync(join(ROOT, 'logs', 'prompts.export.json'), redact(JSON.stringify(prompts, null, 2)) + '\n');
 writeFileSync(join(ROOT, 'logs', 'usage.json'), JSON.stringify(usage, null, 2) + '\n');
