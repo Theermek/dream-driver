@@ -1,0 +1,23 @@
+{
+  "claude-opus-5-5": {
+    "input": 322,
+    "output": 160276,
+    "cacheCreation": 455535,
+    "cacheRead": 27607687,
+    "requests": 149
+  },
+  "claude-sonnet-5-5": {
+    "input": 64,
+    "output": 34622,
+    "cacheCreation": 223393,
+    "cacheRead": 1791882,
+    "requests": 32
+  },
+  "claude-haiku-5-5": {
+    "input": 10,
+    "output": 16165,
+    "cacheCreation": 61142,
+    "cacheRead": 180946,
+    "requests": 5
+  }
+}
